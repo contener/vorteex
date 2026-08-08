@@ -1,0 +1,177 @@
+"use client";
+
+import React from "react";
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { ArrowLeft, ArrowRight, Printer, Trash2 } from "lucide-react";
+import { getQuoteById, convertQuoteToInvoice, deleteQuote } from "@/lib/data/quotesStore";
+import { formatCurrency, formatDate } from "@/lib/utils";
+
+export default function QuoteDetailPage() {
+  const params = useParams();
+  const router = useRouter();
+  const quoteId = params?.quoteId as string;
+
+  const quote = getQuoteById(quoteId);
+
+  if (!quote) {
+    return (
+      <div className="p-12 text-center bg-white rounded-2xl border border-slate-200 space-y-4">
+        <h2 className="text-xl font-bold text-slate-900">Devis introuvable</h2>
+        <p className="text-xs text-slate-500">Le devis recherché n&apos;existe pas.</p>
+        <Link
+          href="/quotes"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 text-white font-bold text-xs"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>Retour aux devis</span>
+        </Link>
+      </div>
+    );
+  }
+
+  const handleConvert = () => {
+    if (confirm(`Convertir immédiatement le devis ${quote.quoteNumber} en facture récurrente/officielle ?`)) {
+      const inv = convertQuoteToInvoice(quote.id);
+      if (inv) {
+        router.push(`/invoices/${inv.id}`);
+      }
+    }
+  };
+
+  const handleDelete = () => {
+    if (confirm(`Supprimer le devis ${quote.quoteNumber} ?`)) {
+      deleteQuote(quote.id);
+      router.push("/quotes");
+    }
+  };
+
+  return (
+    <div className="space-y-6 pb-12 max-w-5xl mx-auto">
+      {/* Breadcrumb & Actions */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 mb-1">
+            <Link href="/quotes" className="hover:text-blue-600 transition-colors">
+              Devis
+            </Link>
+            <span>/</span>
+            <span className="text-slate-700">{quote.quoteNumber}</span>
+          </div>
+          <h2 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">
+            Devis {quote.quoteNumber}
+          </h2>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {quote.status !== "converted" && (
+            <button
+              onClick={handleConvert}
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold shadow-md shadow-purple-600/30 transition-all active:scale-95"
+            >
+              <ArrowRight className="w-4 h-4" />
+              <span>Convertir en Facture</span>
+            </button>
+          )}
+
+          <button
+            onClick={() => window.print()}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold shadow-2xs transition-all"
+          >
+            <Printer className="w-4 h-4 text-slate-500" />
+            <span>Imprimer</span>
+          </button>
+
+          <button
+            onClick={handleDelete}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 text-xs font-semibold transition-all"
+          >
+            <Trash2 className="w-4 h-4" />
+            <span>Supprimer</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Formatted Quote Document */}
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-lg p-8 md:p-12 space-y-8 text-slate-800">
+        <div className="flex flex-col sm:flex-row justify-between items-start gap-6 pb-6 border-b border-slate-100">
+          <div>
+            <div className="flex items-center gap-2.5">
+              <div className="w-10 h-10 rounded-xl bg-purple-600 text-white flex items-center justify-center font-black text-lg">
+                V
+              </div>
+              <span className="font-extrabold text-purple-600 tracking-tight text-xl">
+                VOTRE ENTREPRISE
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 mt-2">Entreprise Demo SARL - Douala, Akwa</p>
+          </div>
+
+          <div className="text-left sm:text-right">
+            <h1 className="text-2xl font-black text-slate-900">PROPOSITION COMMERCIAL / DEVIS</h1>
+            <p className="text-sm font-bold text-purple-600 mt-0.5">{quote.quoteNumber}</p>
+            <p className="text-xs text-slate-500 mt-2">
+              Date : {formatDate(quote.issueDate)} | Valide jusqu&apos;au : {formatDate(quote.validUntil)}
+            </p>
+          </div>
+        </div>
+
+        <div className="bg-slate-50 p-5 rounded-2xl border border-slate-100 text-xs">
+          <span className="text-[10px] font-bold uppercase text-slate-400 block mb-1">
+            Proposé à :
+          </span>
+          <p className="font-bold text-slate-900 text-base">{quote.clientName}</p>
+          <p className="text-slate-600">{quote.clientAddress}</p>
+          <p className="text-slate-600">Tél : {quote.clientPhone}</p>
+        </div>
+
+        {/* Line Items Table */}
+        <div className="overflow-hidden rounded-xl border border-slate-200/80">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-purple-600 text-white font-bold uppercase text-[10px]">
+              <tr>
+                <th className="py-3 px-4">Désignation</th>
+                <th className="py-3 px-4 text-center">Quantité</th>
+                <th className="py-3 px-4 text-right">Prix Unitaire</th>
+                <th className="py-3 px-4 text-right">Montant Total</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {quote.lineItems.map((item, idx) => (
+                <tr key={item.id || idx}>
+                  <td className="py-3.5 px-4 font-semibold text-slate-900">{item.description}</td>
+                  <td className="py-3.5 px-4 text-center font-medium">{item.quantity}</td>
+                  <td className="py-3.5 px-4 text-right font-medium">{formatCurrency(item.unitPrice)}</td>
+                  <td className="py-3.5 px-4 text-right font-bold text-slate-900">{formatCurrency(item.lineTotal)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Summary */}
+        <div className="flex justify-between items-start gap-6 pt-4">
+          <div className="text-xs text-slate-500 max-w-md">
+            <p className="font-bold text-slate-700">Conditions du devis :</p>
+            <p className="mt-1">{quote.notes || "Devis valable 30 jours."}</p>
+          </div>
+
+          <div className="w-72 space-y-2 text-xs">
+            <div className="flex justify-between text-slate-600 font-semibold px-2">
+              <span>Sous-total HT</span>
+              <span>{formatCurrency(quote.subtotalAmount)}</span>
+            </div>
+            <div className="flex justify-between text-slate-600 font-semibold px-2">
+              <span>TVA (18%)</span>
+              <span>{formatCurrency(quote.vatAmount)}</span>
+            </div>
+            <div className="flex justify-between text-sm font-extrabold bg-purple-600 text-white p-3.5 rounded-xl shadow-md">
+              <span>TOTAL ESTIMÉ</span>
+              <span>{formatCurrency(quote.totalAmount)}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
