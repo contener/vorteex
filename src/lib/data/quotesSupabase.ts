@@ -8,7 +8,7 @@ export async function getQuotesSupabase(
   filterStatus?: QuoteStatus | 'all',
   searchQuery?: string
 ): Promise<Quote[]> {
-  let query = supabase.from<Quote>('quotes').select('*');
+  let query = supabase.from('quotes').select('*');
 
   if (filterStatus && filterStatus !== 'all') {
     query = query.eq('status', filterStatus);
@@ -28,7 +28,7 @@ export async function getQuotesSupabase(
 /** Retrieve a single quote by its id or quoteNumber. */
 export async function getQuoteByIdSupabase(id: string): Promise<Quote | null> {
   const { data, error } = await supabase
-    .from<Quote>('quotes')
+    .from('quotes')
     .select('*')
     .or(`id.eq.${id},quoteNumber.eq.${id}`)
     .single();
@@ -44,7 +44,7 @@ export async function createQuoteSupabase(
   data: Omit<Quote, 'id' | 'quoteNumber'>
 ): Promise<Quote> {
   const { data: inserted, error } = await supabase
-    .from<Quote>('quotes')
+    .from('quotes')
     .insert(data)
     .select()
     .single();
@@ -58,7 +58,7 @@ export async function updateQuoteStatusSupabase(
   newStatus: QuoteStatus
 ): Promise<Quote | null> {
   const { data, error } = await supabase
-    .from<Quote>('quotes')
+    .from('quotes')
     .update({ status: newStatus })
     .eq('id', id)
     .select()

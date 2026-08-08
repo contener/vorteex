@@ -3,6 +3,7 @@ import React, { createContext, useContext, useEffect, useState, ReactNode } from
 
 // Define the shape of a single message
 export interface Message {
+  read?: boolean;
   boutiqueId: string;
   name: string;
   email: string;
@@ -41,6 +42,8 @@ export const MessageProvider = ({ children }: { children: ReactNode }) => {
   }, [messages]);
 
   const addMessage = (msg: Message) => {
+    const newMsg = { ...msg, read: false, timestamp: new Date().toISOString() };
+    setMessages(prev => [...prev, newMsg]);
     setMessages(prev => [...prev, { ...msg, timestamp: new Date().toISOString() }]);
   };
 

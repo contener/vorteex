@@ -320,7 +320,8 @@ export function VorteexHeader({ onOpenMobileMenu }: VorteexHeaderProps) {
           {/* Notifications Button with dynamic unread count */}
           {(() => {
             const { messages } = useMessage();
-            const totalUnread = Object.values(messages).flat().filter(m => !m.read).length;
+            const totalUnread = messages.filter(m => !m.read).length;
+
             return (
               <button className="relative p-2 text-slate-600 hover:bg-slate-100 rounded-full transition-colors shrink-0 hidden sm:flex">
                 <Bell className="w-5 h-5" />
